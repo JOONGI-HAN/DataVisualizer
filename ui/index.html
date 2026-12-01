@@ -1,38 +1,108 @@
-<!DOCTYPE html>
-<html lang = "en">
+<!doctype html>
+<html lang="zh-CN">
 <head>
-	<meta charset = "UTF-8">
-	<meta name = "viewport" content = "width = device-width, initial-scale = 1.0">
-	<title>CSV Chart Generator</title>
-	<link rel = "stylesheet" href = "./style.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f8f9">
+  <title>析数台 · 实验数据洞察助手</title>
+  <link rel="stylesheet" href="./style.css">
 </head>
 <body>
-	<main class = "app">
-		<header class = "header">
-			<h1 class = "header--title">CSV Chart Generator</h1>
-			<input class = "fileSelector" type = "file" accept = ".csv">
-		</header>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="#top" aria-label="析数台首页"><span class="brand-mark">析</span><span class="brand-name">析数台 <small>实验数据洞察助手</small></span></a>
+      <nav class="header-actions" aria-label="主导航"><button id="analysis-tab" class="nav-button active" type="button" aria-current="page" hidden>分析工作台</button><button id="manage-tab" class="nav-button" type="button" hidden>我的记录</button><span id="account-name" class="account-name"></span><button id="logout-button" class="nav-button" type="button" hidden>退出</button></nav>
+    </div>
+  </header>
 
-		<section class = "dataPreview">
-			<h2 class = "dataPreview--title">Data preview</h2>
-			<div class = "dataPreview--container"></div>
-		</section>
+  <main id="top" class="content">
+    <section id="auth-panel" class="auth-panel" aria-labelledby="auth-title">
+      <div class="auth-intro"><span class="auth-glyph" aria-hidden="true">析</span><h1 id="auth-title">欢迎使用析数台</h1><p id="auth-hint">登录后开始分析并管理记录。</p><div class="auth-flow"><span>01 上传数据</span><span>02 看懂图表</span><span>03 导出报告</span></div></div>
+      <form id="auth-form" class="auth-form">
+        <label id="name-label" hidden>姓名<input id="auth-name" autocomplete="name" maxlength="40"></label>
+        <label>邮箱<input id="auth-email" type="email" autocomplete="email" required></label>
+        <label>密码<input id="auth-password" type="password" autocomplete="current-password" minlength="8" required></label>
+        <p id="auth-error" class="form-error" role="alert" hidden></p>
+        <button id="auth-submit" class="button primary" type="submit">登录</button>
+        <button id="auth-switch" class="text-button" type="button">创建账号</button>
+      </form>
+    </section>
+    <div id="workspace" hidden>
+    <section class="intro" aria-labelledby="page-title">
+      <p class="eyebrow">从原始数据到清晰结论</p>
+      <h1 id="page-title">让实验数据，变成看得懂的报告。</h1>
+      <p>上传 CSV，检查数据质量，生成图表与解读，再导出可交付的分析报告。</p>
+    </section>
 
-		<section class = "chart">
-			<div class = "chart-header--container">
-				<h2 class = "chart--title">Chart</h2>
-				<div class = "chart-export--container">
-					<img src = "./assets/export-icon.svg" alt = "export" height = 18 width = 18 />
-					<button type = "button" class = "chart-export button">Export</button>
-				</div>
-			</div>
-			<div class = "chart--container">
-				<canvas id = "chart"></canvas>
-				<div class = "loading--spinner hidden"></div>
-			</div>
-		</section>
-	</main>
+    <section class="upload-panel" id="upload-zone" aria-label="上传 CSV" role="button" tabindex="0">
+      <input id="file-input" type="file" accept=".csv,text/csv" hidden>
+      <span class="upload-icon" aria-hidden="true">↥</span>
+      <div class="upload-copy"><strong>把数据放在这里</strong><span>拖入 CSV，或选择本机文件；支持最多 10 MB、50,000 行</span></div>
+      <button class="button primary" id="browse-button" type="button">选择文件</button>
+    </section>
+    <div class="demo-row"><span>第一次使用？</span><button id="demo-button" type="button">用示例数据体验完整流程</button></div>
+    <div id="message" class="message" role="status" aria-live="polite" hidden></div>
 
-	<script src = "./dist/main.js"></script>
+    <section id="results" hidden>
+      <div class="result-head">
+        <div><span class="result-kicker">分析结果</span><h2 id="file-name">数据分析</h2><p id="file-meta"></p></div>
+        <div class="result-actions"><button id="save-current" class="button secondary" type="button">保存到我的记录</button><button id="export-button" class="button dark" type="button">导出 HTML 报告</button></div>
+      </div>
+
+      <nav class="result-nav" aria-label="分析结果导航"><a href="#data">数据检查</a><a href="#visual">图表分析</a><a href="#insight">结论与异常</a></nav>
+
+      <div class="metrics" aria-label="数据概览">
+        <div><span>数据行数</span><strong id="row-count">—</strong></div>
+        <div><span>字段</span><strong id="field-count">—</strong></div>
+        <div><span>缺失值</span><strong id="missing-count">—</strong><small id="missing-rate"></small></div>
+        <div><span>异常点</span><strong id="outlier-count">—</strong></div>
+      </div>
+
+      <section id="data" class="panel">
+        <div class="panel-head"><div><h3>数据检查</h3><p>确认字段类型与缺失情况</p></div><span class="soft-badge" id="quality-badge">检测完成</span></div>
+        <div id="fields" class="fields"></div>
+        <details class="preview-details" open>
+          <summary>原始数据预览 <span id="preview-meta"></span></summary>
+          <div class="table-scroll"><table id="preview-table"></table></div>
+          <div class="pagination"><span id="page-status"></span><div><button id="prev-page" type="button" aria-label="上一页">←</button><button id="next-page" type="button" aria-label="下一页">→</button></div></div>
+        </details>
+      </section>
+
+      <section id="visual" class="panel">
+        <div class="panel-head chart-head">
+          <div><h3>智能图表 <span id="recommend-badge" class="soft-badge">规则推荐</span></h3><p id="chart-reason">根据数据推荐图表</p></div>
+          <label class="chart-select">图表 <select id="chart-type"><option value="bar">柱状图</option><option value="line">折线图</option><option value="scatter">散点图</option><option value="pie">饼图</option></select></label>
+        </div>
+        <div class="axis-controls"><label>X 轴 <select id="x-field"></select></label><label>Y 轴 <select id="y-field"></select></label><label class="check"><input type="checkbox" id="show-outliers" checked> 标注异常</label></div>
+        <div class="chart-wrap"><canvas id="chart" role="img" aria-label="数据图表"></canvas></div>
+        <div class="chart-caption" id="chart-caption">—</div>
+        <div class="ai-toolbar"><span id="ai-status" role="status" aria-live="polite">上传后自动生成 AI 结果</span><button id="retry-ai" type="button">重新生成 AI 结果</button></div>
+      </section>
+
+      <div id="insight" class="insight-grid">
+        <section class="panel insight-panel">
+          <div class="panel-head"><h3>数据解读</h3><span id="insight-source" class="soft-badge">统计模板</span></div>
+          <strong id="insight-title" class="insight-title">分析结论</strong>
+          <ul id="insight-features" class="insight-features"></ul>
+          <p id="insight-text"></p>
+          <small>请结合实验背景核对结论。</small>
+        </section>
+        <section class="panel anomaly-panel">
+          <div class="panel-head"><h3>异常点</h3><span class="anomaly-count" id="anomaly-count">0 个</span></div>
+          <p id="anomaly-method" class="anomaly-method">按 IQR 方法检测。</p>
+          <div id="anomaly-list" class="anomaly-list"></div>
+        </section>
+      </div>
+      <footer>数据在浏览器中解析；保存记录时 CSV 存入本机服务；AI 仅接收统计摘要。</footer>
+    </section>
+    </div>
+    <section id="management" class="management" hidden>
+      <div class="management-head"><div><h1>我的记录</h1><p>找回已保存的分析，继续查看图表和结论。</p></div><button id="refresh-management" class="button secondary" type="button">刷新列表</button></div>
+      <div id="admin-stats" class="management-stats" hidden></div>
+      <section class="panel"><div class="panel-head"><div><h2>分析记录</h2><p>CSV 保存在本机服务，可重新打开分析。</p></div><button id="save-record" class="button primary" type="button" disabled>保存当前分析</button></div><div id="dataset-list" class="record-list"></div></section>
+      <section id="users-panel" class="panel" hidden><div class="panel-head"><div><h2>用户管理</h2><p>管理员可以调整角色和停用账号。</p></div></div><div id="user-list" class="record-list"></div></section>
+    </section>
+  </main>
+  <script src="./dist/main.js"></script>
 </body>
 </html>

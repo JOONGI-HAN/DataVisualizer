@@ -1,13 +1,17 @@
 {
-  "scripts" : {
-	"build" : "webpack"
+  "name": "xishutai-ui",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "webpack --config webpack.config.cjs --mode production",
+    "dev": "webpack --config webpack.config.cjs --mode development --watch",
+    "test": "node --test tests/*.test.js"
   },
   "dependencies": {
     "chart.js": "^4.5.1"
   },
   "devDependencies": {
     "webpack": "^5.111.1",
-    "webpack-cli": "^7.2.3",
-    "webpack-dev-server": "^6.1.0"
+    "webpack-cli": "^7.2.3"
   }
 }

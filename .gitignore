@@ -1,6 +1,11 @@
-env/
-node_modules/
-__pycache__/
-
-
 .env
+data/
+env/
+ui/node_modules/
+release/*
+!release/START.cmd
+!release/课堂演示说明.txt
+*.zip
+.idea/
+__pycache__/
+DataVisualizer-main-完整目录/
